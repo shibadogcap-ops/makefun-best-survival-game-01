@@ -6,9 +6,10 @@
 import { tryInteract, currentTarget } from './gather.js';
 import { craft } from './craft.js';
 import { selectBuildable, updateBuildMode, tryPlace, canPlace } from './build.js';
-import { BUILDABLES } from './config.js';
+import { BUILDABLES, VIEW_W, VIEW_H, WORLD_W, WORLD_H, GATHER_RANGE } from './config.js';
 import { createWolf } from './enemies.js';
 import { dist } from './rng.js';
+import { placementBlocked } from './world.js';
 
 const DT = 1 / 60;
 
@@ -155,6 +156,52 @@ function stageNight(g, step) {
   sim(g, step, 2.6);
 }
 
+// The craft panel is a fixed screen-space rect (360,132)-(920,396) at
+// 1280x800. The camera centres on the player, so the only way to stand fully
+// clear of it is near a world edge where the camera clamp lets the player
+// render off-centre. Park beside a berry bush in the lower-left valley so the
+// settler, the open panel, the HUD and the "pick bush" prompt all read at once.
+const CRAFT_PANEL = { x: 360, y: 132, w: 560, h: 264 };
+
+function screenOf(x, y) {
+  const camX = Math.max(0, Math.min(WORLD_W - VIEW_W, x - VIEW_W / 2));
+  const camY = Math.max(0, Math.min(WORLD_H - VIEW_H, y - VIEW_H / 2));
+  return { x: x - camX, y: y - camY };
+}
+
+function parkForCraftShot(g) {
+  const p = g.player;
+  // Player sprite spans roughly sy-38 (head) to sy+12 (feet shadow).
+  const clearOfPanel = (sx, sy) =>
+    sy + 12 < CRAFT_PANEL.y || sy - 38 > CRAFT_PANEL.y + CRAFT_PANEL.h ||
+    sx + 18 < CRAFT_PANEL.x || sx - 18 > CRAFT_PANEL.x + CRAFT_PANEL.w;
+  const belowPanel = (sx, sy) =>
+    sy - 38 > CRAFT_PANEL.y + CRAFT_PANEL.h && sx + 18 < CRAFT_PANEL.x + CRAFT_PANEL.w;
+
+  let best = null, bestScore = Infinity;
+  for (const n of g.world.nodes) {
+    if (n.kind !== 'bush' || n.amount <= 0) continue;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const x = n.x + Math.cos(a) * (n.r + 34);
+      const y = n.y + Math.sin(a) * (n.r + 34);
+      if (x < 46 || y < 46 || x > WORLD_W - 46 || y > WORLD_H - 46) continue;
+      if (placementBlocked(g.world, x, y, 20)) continue;
+      // Must stay inside gather range of this bush for the pick prompt.
+      if (dist(x, y, n.x, n.y) - n.r * 0.5 >= GATHER_RANGE) continue;
+      const s = screenOf(x, y);
+      if (!clearOfPanel(s.x, s.y)) continue;
+      // Prefer below the panel, left of centre, around y=520-600.
+      const score = (belowPanel(s.x, s.y) ? 0 : 1000) +
+        Math.abs(s.y - 560) + Math.abs(s.x - 260) + dist(x, y, p.x, p.y) * 0.05;
+      if (score < bestScore) { bestScore = score; best = { x, y }; }
+    }
+  }
+  if (best) teleport(g, best.x, best.y);
+  else teleport(g, 300, 1560); // corner fallback: still renders below the panel
+  p.dir = 1;
+}
+
 function stageCraft(g, step) {
   gatherFrom(g, step, 'tree', 5);
   gatherFrom(g, step, 'stone', 4);
@@ -166,6 +213,7 @@ function stageCraft(g, step) {
   g.craftOpen = true;
   g.buildMenuOpen = false;
   g.buildMode = null;
+  parkForCraftShot(g);
 }
 
 export function stageShot(g, name, step) {
