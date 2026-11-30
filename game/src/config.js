@@ -1,61 +1,76 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x720 logical area;
-// the renderer scales it to the window, so no rule below depends on the screen size.
+// Every tuning knob for Emberlight Vale lives here so balance is one file deep.
 
-export const FIELD = { width: 1280, height: 720, groundY: 664 };
+export const VIEW_W = 1280;
+export const VIEW_H = 800;
 
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
-export const STEP = 1 / 60;
+export const WORLD_W = 2600;
+export const WORLD_H = 1800;
 
-export const PLAYER = {
-  width: 72,
-  height: 24,
-  speed: 560,
-  invulnerable: 1.5,
+export const PLAYER_RADIUS = 14;
+export const PLAYER_SPEED = 175;
+export const PLAYER_SPRINT_MULT = 1.45;
+
+export const STAMINA_MAX = 100;
+export const STAMINA_DRAIN = 22;      // per second while sprinting
+export const STAMINA_REGEN = 20;      // per second while not sprinting
+export const SPRINT_MIN = 8;          // stamina needed to start a sprint
+
+export const HP_MAX = 100;
+export const HUNGER_MAX = 100;
+export const HUNGER_DRAIN = 0.34;     // per second, always
+export const HUNGER_DRAIN_FIRE = 0.22;// per second while warmed by a campfire
+export const STARVE_DPS = 2.2;        // hp lost per second at 0 hunger
+export const HP_REGEN = 1.6;          // per second when well fed
+export const HP_REGEN_HUNGER = 55;    // hunger needed for regen
+
+export const BERRY_FOOD = 18;
+export const COOKED_FOOD = 42;
+export const BANDAGE_HEAL = 35;
+
+// The clock: one in-game hour every HOURS_PER_SECOND real seconds.
+export const HOURS_PER_SECOND = 1 / 5;
+export const DAY_START_HOUR = 6;      // dawn: a new day begins
+export const NIGHT_HOUR = 22;         // dusk: wolves come out
+export const VICTORY_DAY = 5;         // survive to dawn of this day
+export const DAY_LENGTH_SECONDS = 24 / HOURS_PER_SECOND; // 120 s per full cycle
+
+export const GATHER_RANGE = 78;
+export const ATTACK_RANGE = 70;
+export const SWING_TIME = 0.38;
+export const SWING_STAMINA = 6;
+export const AXE_DAMAGE = 16;
+export const PLAYER_HURT_CD = 0.6;
+
+export const NODE_REGROW_SECONDS = 55;
+export const TREE_WOOD = 4;
+export const STONE_AMOUNT = 4;
+export const BUSH_BERRIES = 3;
+
+// Costs, shared by the craft panel (tools/food) and build menu (structures).
+export const RECIPES = {
+  torch:     { name: 'Torch',        cost: { wood: 1 },                 desc: 'Carry a small flame: lights the dark, slows wolves.' },
+  cooked:    { name: 'Cooked Berries', cost: { berries: 2 },            desc: 'Eat for +42 hunger. C in menu to cook.' },
+  bandage:   { name: 'Bandage',      cost: { berries: 2 },              desc: 'Restores 35 health. C in menu to craft.' },
 };
 
-export const LIVES = 3;
-
-export const BLOCK = {
-  minWidth: 40,
-  maxWidth: 110,
-  height: 36,
-  speed: 240,
-  speedPerLevel: 30,
-  speedJitter: 90,
-  interval: 0.55,
-  intervalScale: 0.88,
-  minInterval: 0.14,
-  dodgePoints: 1,
+export const BUILDABLES = {
+  campfire:  { name: 'Campfire',  cost: { wood: 5, stone: 3 }, w: 56, h: 56, desc: 'Light, warmth, and wolves keep their distance.' },
+  wall:      { name: 'Wooden Wall', cost: { wood: 4 },        w: 44, h: 44, desc: 'Blocks wolves (and you) from passing.' },
+  workbench: { name: 'Workbench', cost: { wood: 6, stone: 2 }, w: 64, h: 44, desc: 'A sturdy frame for future projects.' },
 };
 
-export const COIN = {
-  size: 24,
-  speed: 190,
-  speedPerLevel: 14,
-  interval: 1.4,
-  intervalJitter: 0.8,
-  points: 10,
-};
+export const WOLF_HP = 42;
+export const WOLF_SPEED = 128;
+export const WOLF_DAMAGE = 11;
+export const WOLF_ATTACK_RANGE = 30;
+export const WOLF_ATTACK_CD = 1.1;
+export const WOLF_FIRST_NIGHT = 2;
+export const WOLF_PER_DAY = 1;       // extra wolves each night
+export const WOLF_MAX = 8;
+export const WOLF_AGGRO = 340;       // sight range at night
+export const WOLF_DAWN_FLEE = 200;   // they run when the sun returns
 
-/** Seconds of play per level, and the last level: speeds and spawn rates stop growing there. */
-export const LEVEL = { seconds: 12, max: 12 };
-
-/** How many falling things can exist at once; the pool is allocated once, at boot. */
-export const POOL_SIZE = 64;
-
-export const PALETTE = {
-  backdrop: '#11141b',
-  sky: '#1b1f2a',
-  ground: '#2a3040',
-  player: '#4fc3f7',
-  block: '#e5534b',
-  coin: '#f2c94c',
-  panel: '#252b38',
-  text: '#eef1f5',
-  muted: '#8b93a3',
-};
-
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-
-/** Where the best score is kept between visits (this browser only). */
-export const BEST_KEY = 'block-dodger.best';
+export const LIGHT_TORCH_RADIUS = 150;
+export const LIGHT_FIRE_RADIUS = 250;
+export const WOLF_FIRE_SLOW = 0.35;  // speed multiplier inside firelight
+export const WOLF_TORCH_SLOW = 0.6;

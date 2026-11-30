@@ -1,53 +1,77 @@
-// Keyboard and pointer input. Held keys give a steering direction; one-shot presses (start or
-// restart, pause) are queued as bit flags and taken once by the loop, so a press between two
-// frames is never lost and never counted twice.
+// Keyboard + mouse input. Keys use KeyboardEvent.code so layouts stay sane.
+// main.js calls endFrame() once per frame after handling pressed/click flags.
 
-export const ACTION_CONFIRM = 1;
-export const ACTION_PAUSE = 2;
+export class Input {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.keys = new Set();          // currently held
+    this.pressed = new Set();       // went down this frame
+    this.mouse = { x: 0, y: 0, down: false, clicked: false, rightClicked: false };
+    this.onCanvasClick = null;      // (x, y, button) => void, canvas coords
+    this.onKey = null;              // (code, down) => void, for UI shortcuts
 
-const LEFT = new Set(['ArrowLeft', 'KeyA']);
-const RIGHT = new Set(['ArrowRight', 'KeyD']);
-const CONFIRM = new Set(['Space', 'Enter']);
-const PAUSE = new Set(['KeyP', 'Escape']);
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      this.keys.add(e.code);
+      this.pressed.add(e.code);
+      if (this.onKey) this.onKey(e.code, true);
+      if (GAME_KEYS.has(e.code)) e.preventDefault();
+    });
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+      if (this.onKey) this.onKey(e.code, false);
+    });
+    window.addEventListener('blur', () => { this.keys.clear(); this.mouse.down = false; });
 
-export function createInput(target) {
-  let left = false;
-  let right = false;
-  let actions = 0;
+    canvas.addEventListener('mousemove', (e) => {
+      const p = toCanvas(e);
+      this.mouse.x = p.x; this.mouse.y = p.y;
+    });
+    canvas.addEventListener('mousedown', (e) => {
+      const p = toCanvas(e);
+      this.mouse.x = p.x; this.mouse.y = p.y;
+      this.mouse.down = true;
+      if (e.button === 0) this.mouse.clicked = true;
+      if (e.button === 2) this.mouse.rightClicked = true;
+      if (this.onCanvasClick) this.onCanvasClick(p.x, p.y, e.button);
+    });
+    window.addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.down = false; });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
 
-  window.addEventListener('keydown', (event) => {
-    if (LEFT.has(event.code)) left = true;
-    else if (RIGHT.has(event.code)) right = true;
-    else if (CONFIRM.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_CONFIRM;
-    } else if (PAUSE.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_PAUSE;
-    } else return;
-    event.preventDefault();
-  });
-  window.addEventListener('keyup', (event) => {
-    if (LEFT.has(event.code)) left = false;
-    else if (RIGHT.has(event.code)) right = false;
-  });
-  // A key released while the tab is hidden never sends keyup: let go of everything on blur.
-  window.addEventListener('blur', () => {
-    left = false;
-    right = false;
-  });
-  target.addEventListener('pointerdown', () => {
-    actions |= ACTION_CONFIRM;
-  });
+  isDown(code) { return this.keys.has(code); }
+  wasPressed(code) { return this.pressed.has(code); }
 
+  // Movement vector from WASD / arrows. y is negative when moving up.
+  moveVector() {
+    let x = 0, y = 0;
+    if (this.isDown('KeyW') || this.isDown('ArrowUp')) y -= 1;
+    if (this.isDown('KeyS') || this.isDown('ArrowDown')) y += 1;
+    if (this.isDown('KeyA') || this.isDown('ArrowLeft')) x -= 1;
+    if (this.isDown('KeyD') || this.isDown('ArrowRight')) x += 1;
+    if (x !== 0 && y !== 0) { const s = Math.SQRT1_2; x *= s; y *= s; }
+    return { x, y };
+  }
+
+  endFrame() {
+    this.pressed.clear();
+    this.mouse.clicked = false;
+    this.mouse.rightClicked = false;
+  }
+}
+
+const GAME_KEYS = new Set([
+  'KeyW', 'KeyA', 'KeyS', 'KeyD',
+  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+  'KeyE', 'KeyB', 'KeyC', 'KeyM', 'KeyR', 'Space',
+  'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5',
+  'Enter', 'Escape',
+]);
+
+function toCanvas(e) {
+  const r = e.target.getBoundingClientRect();
   return {
-    /** -1 for left, 1 for right, 0 for neither or both. */
-    direction() {
-      return (right ? 1 : 0) - (left ? 1 : 0);
-    },
-    /** The one-shot presses since the last call, as ACTION_* flags. */
-    takeActions() {
-      const taken = actions;
-      actions = 0;
-      return taken;
-    },
+    x: (e.clientX - r.left) / r.width * 1280,
+    y: (e.clientY - r.top) / r.height * 800,
   };
 }
