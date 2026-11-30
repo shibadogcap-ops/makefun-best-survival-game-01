@@ -116,7 +116,17 @@ export function updateGather(G, dt) {
 export function interactHint(G) {
   if (G.player.dead) return '';
   const t = currentTarget(G);
-  if (!t) return G.player.inv.berries + G.player.inv.cooked + G.player.inv.bandage > 0 ? 'E — eat' : '';
+  if (!t) {
+    // Standing by a campfire, the prompt is about the camp — not a random snack.
+    const food = G.player.inv.berries + G.player.inv.cooked + G.player.inv.bandage;
+    for (const b of G.buildings) {
+      if (b.type === 'campfire' && dist(G.player.x, G.player.y, b.x, b.y) < 140) {
+        return food > 0 ? 'Campfire — warmth and light · E to eat' : 'Campfire — warmth and light';
+      }
+    }
+    // Nothing in reach: E with food in the pack means "eat".
+    return food > 0 ? 'E — eat' : '';
+  }
   if (t.kind === 'wolf') return 'Space / Click — attack wolf';
   const n = t.ref;
   const verb = n.kind === 'tree' ? 'chop' : n.kind === 'stone' ? 'mine' : 'pick';

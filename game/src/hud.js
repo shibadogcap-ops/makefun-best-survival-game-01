@@ -49,7 +49,7 @@ function drawVitals(ctx, G) {
   const x = 18, w = 240;
   bar(ctx, x, 18, w, 22, p.hp / HP_MAX, p.hp > 35 ? '#e74c3c' : '#ff5a4a', 'rgba(0,0,0,0.55)', 'HEALTH');
   bar(ctx, x, 46, w, 18, p.hunger / HUNGER_MAX, p.hunger > 25 ? '#f39c12' : '#e67e22', 'rgba(0,0,0,0.55)', 'HUNGER');
-  bar(ctx, x, 70, w, 10, p.stamina / STAMINA_MAX, '#7fb3d5', 'rgba(0,0,0,0.4)');
+  bar(ctx, x, 70, w, 14, p.stamina / STAMINA_MAX, '#7fb3d5', 'rgba(0,0,0,0.4)', 'STAMINA');
 }
 
 // ------------------------------------------------------------- clock
@@ -73,8 +73,10 @@ function drawClock(ctx, G) {
   if (isNight(G) && G.enemies.length > 0) {
     ctx.font = 'bold 14px system-ui, sans-serif';
     ctx.fillStyle = '#ff8080';
-    ctx.strokeText(`${G.enemies.length} wolf${G.enemies.length > 1 ? 's' : ''} hunting`, cx, 78);
-    ctx.fillText(`${G.enemies.length} wolf${G.enemies.length > 1 ? 's' : ''} hunting`, cx, 78);
+    const wolves = G.enemies.length;
+    const wolfText = `${wolves} ${wolves === 1 ? 'wolf' : 'wolves'} hunting`;
+    ctx.strokeText(wolfText, cx, 78);
+    ctx.fillText(wolfText, cx, 78);
   }
 }
 
@@ -100,7 +102,7 @@ function drawResources(ctx, G) {
     ctx.fillStyle = color;
     ctx.fillText(`${name}: ${n}`, x, y);
   });
-  const score = `Score ${G.player.score}`;
+  const score = `Score ${Math.floor(G.player.score)}`;
   ctx.font = 'bold 15px system-ui, sans-serif';
   ctx.fillStyle = '#d8e6c8';
   ctx.strokeText(score, x, 22 + rows.length * 24 + 6);
@@ -241,6 +243,8 @@ function drawHint(ctx, G) {
 }
 
 function drawToasts(ctx, G) {
+  // Toasts never draw over an open menu; they resume when it closes.
+  if (G.craftOpen || G.buildMenuOpen) return;
   ctx.textAlign = 'center';
   ctx.font = 'bold 18px system-ui, sans-serif';
   G.toasts.forEach((t, i) => {
@@ -280,7 +284,7 @@ function drawControlsHint(ctx, G) {
 // ------------------------------------------------------------- panels
 
 function panelFrame(ctx, x, y, w, h, title) {
-  ctx.fillStyle = 'rgba(12,16,12,0.92)';
+  ctx.fillStyle = 'rgb(12,16,12)';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = 'rgba(255,217,122,0.7)';
   ctx.lineWidth = 2;
@@ -300,7 +304,8 @@ function costText(cost) {
 function drawCraftPanel(ctx, G) {
   const p = G.player;
   const w = 560, h = 90 + Object.keys(RECIPES).length * 58;
-  const x = (VIEW_W - w) / 2, y = 70;
+  // Sits below the objective line (which ends at y=118) so it never covers it.
+  const x = (VIEW_W - w) / 2, y = 132;
   panelFrame(ctx, x, y, w, h, 'Crafting  (C to close)');
   G.ui.buttons = [];
   let by = y + 58;
@@ -334,7 +339,7 @@ function drawBuildPanel(ctx, G) {
   const p = G.player;
   const list = Object.entries(BUILDABLES);
   const w = 620, h = 70 + list.length * 62;
-  const x = (VIEW_W - w) / 2, y = 90;
+  const x = (VIEW_W - w) / 2, y = 140;
   panelFrame(ctx, x, y, w, h, 'Build  (B to close — then click the ground to place)');
   G.ui.buttons = [];
   let by = y + 56;
@@ -417,7 +422,7 @@ export function drawOverlay(ctx, G) {
     ctx.font = '20px system-ui, sans-serif';
     const stats = [
       `Days survived: ${G.clock.day}`,
-      `Score: ${G.player.score}`,
+      `Score: ${Math.floor(G.player.score)}`,
       `Resources gathered: ${G.player.gathered}`,
       `Wolves slain: ${G.player.kills}`,
     ];

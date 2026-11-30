@@ -126,7 +126,7 @@ function stageBuild(g, step) {
   gatherFrom(g, step, 'tree', 4);
   gatherFrom(g, step, 'stone', 3);
   gatherFrom(g, step, 'bush', Math.max(0, 6 - g.player.inv.berries));
-  if (fire) teleport(g, fire.x - 70, fire.y + 40);
+  if (fire) teleport(g, fire.x - 90, fire.y + 55);
   // Set the clock last so the long gathering sim doesn't burn the day.
   g.clock.day = 2; g.clock.hour = 12.5; g.clock.prevHour = 12.4;
   sim(g, step, 1.2);
@@ -136,7 +136,9 @@ function stageNight(g, step) {
   ensureSupplies(g, step);
   const fire = buildCamp(g, step);
   if (!fire) return;
-  teleport(g, fire.x - 55, fire.y + 25);
+  // Stand beside the fire (clear of the flame glow and the wall ring) so the
+  // settler, the fire and the closing wolves are all readable in frame.
+  teleport(g, fire.x - 90, fire.y + 55);
   g.player.hp = 74; g.player.hunger = 58;
   // Set the clock last, then let the wolves close in.
   g.clock.day = 2; g.clock.hour = 23.0; g.clock.prevHour = 22.9;

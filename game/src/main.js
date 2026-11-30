@@ -250,6 +250,7 @@ function resetRun(g) {
 
 const baseSeed = seedParam ?? `vale-${Date.now() % 100000}`;
 G = createGame(baseSeed);
+window.__game = G; // debug/QA handle (read-only use)
 
 const input = new Input(canvas);
 input.onKey = () => { if (G) G.audio.ensure(); };
